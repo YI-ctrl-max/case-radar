@@ -11,5 +11,6 @@
 
 ```powershell
 npm install
+npm test
 npm run deploy
 ```

@@ -21,6 +21,7 @@
 | `public/` | index.html、app.js | 首頁：案件列表、篩選條件、「立即抓取」按鈕 |
 | | check.html、check.js | 資料檢查頁：原文和欄位對照 |
 | | style.css | 兩個頁面共用的樣式 |
+| `test/` | [unit.test.js](test/unit.test.js) | 單元測試：預算、工期、已徵到、規則、打分，執行 `npm test` |
 
 部署時，`npm run build` 會把 `src/` 和 `public/` 合併成一個檔案 `dist/worker.js` 上傳到 Cloudflare。
 
@@ -101,12 +102,17 @@ sequenceDiagram
     W-->>B: 剛剛抓過了，幾分鐘後再試
   else 超過 5 分鐘
     W->>W: 執行抓取，和 (c) 一樣，這次最多 8 篇
-    W-->>B: 新增了幾篇
+    alt 成功
+      W-->>B: 新增了幾篇
+    else PTT 連不上
+      W->>D: 等待時間縮短成 1 分鐘
+      W-->>B: PTT 暫時連不上，請 1 分鐘後再試
+    end
   end
   B->>W: 重新讀取案件列表
 ```
 
-程式位置：[src/index.js](src/index.js) 的 `POST /api/refresh`，「5 分鐘一次」由 [src/crawler.js](src/crawler.js) 的 `claimCrawl()` 控制。很多人同時按也只有一個人搶得到。
+程式位置：[src/index.js](src/index.js) 的 `refresh()`，「5 分鐘一次」由 [src/crawler.js](src/crawler.js) 的 `claimCrawl()` 控制。很多人同時按也只有一個人搶得到。
 
 ### (c) 每 30 分鐘的自動排程
 
@@ -220,11 +226,13 @@ AI 收到下面這些欄位，依「需求清楚度、預算合理性、工期�
 | 基本分 | — | 50 |
 | 預算 ≥ 5 萬 | `budget_max`（沒有就用 `budget_min`） | +15 |
 | 預算 2～5 萬 | 同上 | +5 |
+| 預算 1～2 萬 | 同上 | 0 |
 | 預算 < 1 萬 | 同上 | −10 |
 | 沒寫預算 | 同上 | −10 |
 | 有寫工期 | `duration_days` | +5 |
 | 沒寫工期 | `duration_days` | −5 |
 | 說明超過 200 字 | `description` | +10 |
+| 說明 60～200 字 | `description` | 0 |
 | 說明少於 60 字 | `description` | −5 |
 | 要求免費試做 | `description` | −15 |
 
@@ -234,6 +242,7 @@ AI 收到下面這些欄位，依「需求清楚度、預算合理性、工期�
 
 - **全站規則**（[src/rules.js](src/rules.js)）：已徵到、預算低於 3,000 元、說明少於 30 字、出現「抽成制」「無底薪」「無預算」，就直接排除，不打分。
 - **你的條件**（首頁「我的篩選條件」）：預算範圍、必須包含或排除的關鍵字。只決定「顯示或隱藏」，**不會改變分數**。
+  - 預算是看「有沒有重疊」：案子寫「3～5 萬」、你設 4～6 萬，算符合。案子寫「4 萬以上」沒有上限，所以不管你的最低預算設多高都算符合。
 
 ---
 

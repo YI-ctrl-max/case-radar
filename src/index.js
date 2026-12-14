@@ -45,6 +45,29 @@ function reply(status, data) {
   });
 }
 
+const RETRY_AFTER_FAIL_MS = 60 * 1000; // PTT 連不上時，1 分鐘後就可以再按
+
+/**
+ * 「立即抓取」：全站 5 分鐘只能跑一次（很多人同時按也只會跑一次）。
+ * PTT 連不上時，回清楚的訊息，並把等待時間縮短成 1 分鐘，不用白等 5 分鐘。
+ * 回傳 { status, body }；fetchImpl 只在測試時傳入，用來模擬 PTT 連不上。
+ */
+export async function refresh(env, { fetchImpl } = {}) {
+  const claim = await claimCrawl(env, REFRESH_COOLDOWN_MS);
+  if (!claim.ok) return { status: 200, body: { skipped: true, waitSeconds: claim.waitSeconds } };
+  try {
+    // 一次少抓一點，按鈕才不用等太久
+    return { status: 200, body: await crawl(env, { maxArticles: 8, delayMs: 300, ...(fetchImpl && { fetchImpl }) }) };
+  } catch (err) {
+    console.error('立即抓取失敗', err.message);
+    const retryAt = Date.now() - REFRESH_COOLDOWN_MS + RETRY_AFTER_FAIL_MS;
+    await env.DB.prepare("UPDATE meta SET value = ? WHERE key = 'last_crawl'").bind(String(retryAt)).run();
+    // 抓 PTT 失敗（例如 PTT 回 522、網路斷線）和其他錯誤分開說明
+    const pttDown = err instanceof TypeError || /ptt\.cc/.test(err.message || '');
+    return { status: 502, body: { error: pttDown ? 'PTT 暫時連不上，請 1 分鐘後再試' : '抓取失敗，請 1 分鐘後再試' } };
+  }
+}
+
 /** 從網址讀篩選條件，例如 /api/jobs?minBudget=30000&maxBudget=80000&include=Python&exclude=論文 */
 function prefsFromQuery(params) {
   const list = (name) => (params.get(name) || '').split(',');
@@ -80,11 +103,9 @@ async function handle(request, env) {
     return reply(403, { error: '來源不被允許' });
   }
 
-  // 「立即抓取」：全站 5 分鐘只能跑一次（很多人同時按也只會跑一次）
   if (route === 'POST /api/refresh') {
-    const claim = await claimCrawl(env, REFRESH_COOLDOWN_MS);
-    if (!claim.ok) return reply(200, { skipped: true, waitSeconds: claim.waitSeconds });
-    return reply(200, await crawl(env, { maxArticles: 8, delayMs: 300 })); // 一次少抓一點，按鈕才不用等太久
+    const r = await refresh(env);
+    return reply(r.status, r.body);
   }
 
   // 案件列表：篩選條件由網頁帶在網址上（存在使用者自己的瀏覽器裡）

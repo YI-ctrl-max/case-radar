@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/build-single.mjs",
     "dev": "npm run build && wrangler dev --test-scheduled",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "test": "node --test test/"
   },
   "devDependencies": {
     "wrangler": "4.166.0"

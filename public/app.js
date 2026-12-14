@@ -91,7 +91,7 @@ async function refresh() {
       ? `剛剛已經抓過了，${Math.ceil(r.waitSeconds / 60)} 分鐘後可以再抓。`
       : `完成！新增 ${r.saved} 篇案件${r.errors ? `（${r.errors} 篇失敗）` : ''}。`;
   } catch (err) {
-    status.textContent = `抓取失敗：${err.message}`;
+    status.textContent = err.message.includes("再試") ? err.message : `抓取失敗：${err.message}`;
   } finally {
     btn.disabled = false;
     document.body.classList.remove('scanning');
