@@ -1,0 +1,14 @@
+{
+  "name": "case-radar",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-single.mjs",
+    "dev": "npm run build && wrangler dev --test-scheduled",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.166.0"
+  }
+}

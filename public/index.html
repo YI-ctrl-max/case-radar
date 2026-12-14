@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>案件雷達</title>
+  <meta name="description" content="自動整理 PTT CodeJob 發案文，依你的條件篩選，並用 AI 評分。">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <nav class="bar">
+      <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>案件雷達</a>
+      <a class="nav-link" href="/check">資料檢查</a>
+    </nav>
+
+    <div class="hero-grid">
+      <div class="hero-text">
+        <h1>PTT 發案文，<br>先幫你看過一遍</h1>
+        <p class="lead">每 30 分鐘自動抓 PTT CodeJob 的新案子，整理出預算與工期，篩掉已徵到和不合條件的，再請 AI 打 0–100 分。</p>
+        <div class="stats" id="stats">
+          <div class="stat"><b id="stat-shown">—</b><span>符合條件</span></div>
+          <div class="stat"><b id="stat-stored">—</b><span>已抓取</span></div>
+          <div class="stat"><b id="stat-top">—</b><span>最高分</span></div>
+        </div>
+        <div class="hero-actions">
+          <button type="button" id="btn-refresh" class="btn-lime">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+            立即抓取最新案件
+          </button>
+          <p id="refresh-status" class="status" role="status"></p>
+        </div>
+      </div>
+
+      <div class="radar" id="radar" aria-hidden="true">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+        <div class="axis h"></div><div class="axis v"></div>
+        <div class="sweep"></div>
+        <div id="blips"></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="controls">
+      <details class="panel" id="prefs-box">
+        <summary>
+          <span>我的篩選條件</span>
+          <small id="prefs-summary">未設定</small>
+        </summary>
+        <form id="form-prefs">
+          <label>最低預算（元）<input id="minBudget" name="minBudget" type="number" min="0" step="any" inputmode="numeric" placeholder="例如 20000"></label>
+          <label>預算上限（元）<input id="maxBudget" name="maxBudget" type="number" min="0" step="any" inputmode="numeric" placeholder="不限"></label>
+          <label>必須包含的關鍵字<input id="includeKeywords" name="includeKeywords" placeholder="例如 Python, 爬蟲"></label>
+          <label>排除的關鍵字<input id="excludeKeywords" name="excludeKeywords" placeholder="例如 App, 駐點"></label>
+          <button type="submit" class="btn-primary">套用條件</button>
+        </form>
+      </details>
+
+      <label class="switch">
+        <input type="checkbox" id="show-all">
+        <span class="track" aria-hidden="true"></span>
+        也顯示不符合條件的案子
+      </label>
+    </section>
+
+    <div id="list" class="list"></div>
+  </main>
+
+  <footer>資料來源：PTT CodeJob 公開文章　·　課堂作業專案　·　分數僅供參考</footer>
+</body>
+</html>

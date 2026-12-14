@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>資料檢查 · 案件雷達</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/check.js" defer></script>
+</head>
+<body>
+  <header class="hero slim">
+    <nav class="bar">
+      <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>案件雷達</a>
+      <a class="nav-link" href="/">← 回案件列表</a>
+    </nav>
+    <div class="hero-grid">
+      <div class="hero-text">
+        <h1>資料檢查：原文 vs 欄位</h1>
+        <p class="lead">把抓到的每一筆資料攤開來看：左邊是 PTT 原文寫的，右邊是程式填進的欄位。原文沒寫的顯示「未標明」；<b>紅色</b>代表原文有寫、但程式沒填進欄位，要回頭檢查規則。</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wide">
+    <section id="summary"></section>
+
+    <details class="explain-box">
+      <summary>分數怎麼算？</summary>
+      <div class="explain">
+        <p><b>分數 ＝ AI 分數</b></p>
+        <ol>
+          <li><b>先過「全站規則」</b>：符合下面任一條就直接排除，不打分，也不花 AI 額度。
+            <ul>
+              <li>標題或內文寫「已徵到」「已結案」等</li>
+              <li>預算低於 3,000 元（用「預算」欄位判斷）</li>
+              <li>需求說明少於 30 字</li>
+              <li>出現「抽成制」「無底薪」「無預算」</li>
+            </ul>
+          </li>
+          <li><b>AI 分數（0–100）</b>：AI 讀「標題、預算（原文＋解析後數字）、工期（原文＋解析後天數）、地區、需求說明」，
+            依需求清楚度、預算合理性、工期、風險打分。<br>
+            沒接 AI 時改用<b>規則估分</b>：基本 50 分，預算 ≥ 5 萬 +15、2～5 萬 +5、&lt; 1 萬 −10、未標明 −10；
+            有工期 +5、未標明 −5；說明 &gt; 200 字 +10、&lt; 60 字 −5；要求免費試做 −15。</li>
+        </ol>
+        <p>所以<b>預算、工期欄位沒填對，分數就會不準</b>：AI 拿不到正確數字，規則估分也會被扣分，甚至被誤判成「預算過低」而排除。</p>
+      </div>
+    </details>
+
+    <div class="toolbar">
+      <span class="muted" id="count"></span>
+      <span>
+        <button type="button" id="btn-print" class="btn-ghost">列印</button>
+        <button type="button" id="btn-json" class="btn-ghost">下載原始資料（JSON）</button>
+      </span>
+    </div>
+    <div class="table-wrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th>#</th><th>標題</th>
+            <th>預算原文</th><th>→ 預算欄位</th>
+            <th>工期原文</th><th>→ 工期欄位</th>
+            <th>地區</th><th>規則</th><th>分數</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>資料來源：PTT CodeJob 公開文章　·　課堂作業專案</footer>
+</body>
+</html>

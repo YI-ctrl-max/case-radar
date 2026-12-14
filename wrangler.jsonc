@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "case-radar",
+  // 這個檔案由 `npm run build` 產生：把 src/ 和 public/ 合併成一個檔案
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-11-25",
+
+  // 每 30 分鐘自動抓一次 PTT
+  "triggers": { "crons": ["*/30 * * * *"] },
+
+  // Workers AI 綁定：程式裡用 env.AI 呼叫，不需要 API key
+  "ai": { "binding": "AI" },
+
+  // D1 資料庫綁定：程式裡用 env.DB 存取
+  "d1_databases": [
+    { "binding": "DB", "database_name": "case-radar", "database_id": "2de568ac-133b-4332-a8c3-87cda5621fe9" }
+  ],
+
+  "observability": { "enabled": true }
+}
