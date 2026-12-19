@@ -170,3 +170,34 @@ test('文章頁：去掉推文和發信站，取出作者與時間', () => {
   assert.equal(a.body, '預算：4W');
   assert.equal(new Date(a.postedAt).toISOString(), '2026-12-14T02:00:00.000Z');
 });
+
+// ---- 本次作業：兩個回報的問題 ----
+
+test('問題 1：標題被改成各種「已徵到」寫法，都要被排除', () => {
+  const closed = [
+    '[發案] 形象網站 (已徵到)', '[發案] 形象網站(已徵)', '[發案] 形象網站【已徵】', '[發案] 形象網站 [已徵]',
+    '[發案] 形象網站 已經徵到', '[發案] 形象網站 (已結束)', '[發案] 形象網站 (已關閉)', '[發案] 形象網站（已額滿）',
+  ];
+  for (const t of closed) {
+    assert.equal(isClosedTitle(t), true, `應判為已徵到：${t}`);
+    const job = buildJob({ id: 'M.1.A.1', url: 'u', title: t, author: 'a', postedAt: Date.now(), body: '' });
+    assert.ok(applyGlobalRules(job).reasons.includes('已徵到'), `應被規則排除：${t}`);
+  }
+  // 不能誤判：還在徵人的
+  for (const t of ['[發案] 徵 PHP 工程師', '[發案] 已有設計稿，徵前端', '[發案] 徵到府教學']) {
+    assert.equal(isClosedTitle(t), false, `不應判為已徵到：${t}`);
+  }
+});
+
+test('問題 2：工期「2W」的各種寫法都要解析成 14 天', () => {
+  for (const d of ['2W', '2w', '２Ｗ', '2 W', '2wk', '2wks', '約 2W 內']) {
+    assert.deepEqual(parseDuration({ duration: d }, '', null, '').days, 14, `工期「${d}」`);
+  }
+  // 欄位名稱不是「工期」，而是「預計時程」「案件時程」，也要找得到
+  for (const label of ['預計時程', '案件時程']) {
+    const body = `【預算】4W\n【${label}】2W\n【需求說明】做一個形象網站，大約五頁，需要 RWD，後台可以自己改文字和圖片。`;
+    const job = buildJob({ id: 'M.1.A.1', url: 'u', title: '[發案] 形象網站', author: 'a', postedAt: Date.now(), body });
+    assert.equal(job.duration_days, 14, `【${label}】2W`);
+    assert.equal(job.budget_min, 40000, '預算的 4W 還是 4 萬，不是 4 週');
+  }
+});
